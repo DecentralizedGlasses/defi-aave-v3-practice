@@ -13,11 +13,22 @@ contract Liquidate {
     function liquidate(address collateral, address borrowedToken, address user)
         public {
         // Task 1.1 - Get the amount of borrowed token that the user owes to Aave V3
+        IPool.ReserveData memory reserveData = pool.getReserveData(borrowedToken);
+        uint256 borrowedAmount = IERC20(reserveData.variableDebtTokenAddress).balanceOf(user);
 
         // Task 1.2 - Transfer the full borrowed amount from msg.sender
+        IERC20(borrowedToken).transferFrom(msg.sender, address(this), borrowedAmount);
 
         // Task 1.3 - Approve the pool contract to spend borrowed token from this contract
+        IERC20(borrowedToken).approve(address(pool), borrowedAmount);
 
         // Task 1.4 - Call liquidate
+        pool.liquidationCall({
+            collateralAsset: collateral,
+            debtAsset: borrowedToken,
+            user: user,
+            debtToCover: borrowedAmount,
+            receiveAToken: false
+        });
     }
 }
